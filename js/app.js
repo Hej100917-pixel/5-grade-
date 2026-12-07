@@ -490,6 +490,9 @@
     return '<td class="n num' + (isRef ? ' is-ref' : '') + '">' + f2(v) + '</td>';
   }
 
+  const PAGE = 100;
+  let listLimit = PAGE, listSig = '';
+
   function renderUnivs(c) {
     renderFilterOptions(c);
     const base = filteredRows(c);
@@ -501,6 +504,13 @@
     }).join('');
 
     const rows = base.filter(function (r) { return state.filter.verdict === '전체' || r.verdict === state.filter.verdict; });
+    const sig = JSON.stringify([state.mode, state.dataset, state.filter]);
+    if (sig !== listSig) { listSig = sig; listLimit = PAGE; }
+    const shown = rows.slice(0, listLimit);
+    const rest = rows.length - shown.length;
+    $('#moreRows').hidden = rest <= 0;
+    $('#moreRows').textContent = rest > 0 ? '더 보기 (' + Math.min(rest, PAGE) + '개 · 남은 ' + rest + '개)' : '';
+    $('#rowCount').textContent = rows.length ? rows.length + '개 중 ' + shown.length + '개 표시' : '';
     const comp = state.mode === '종합';
     $('#bonusHead').hidden = !comp;
     const cols = comp ? 13 : 12;
@@ -508,7 +518,7 @@
       $('#univBody').innerHTML = '<tr><td colspan="' + cols + '" class="empty">이 전형(학생부' + esc(state.mode) + ')의 입결이 아직 없습니다. 아래 "입결 직접 불러오기"로 CSV를 넣거나 예시 데이터로 바꿔 보세요.</td></tr>';
       return;
     }
-    $('#univBody').innerHTML = rows.length ? rows.map(function (r) {
+    $('#univBody').innerHTML = rows.length ? shown.map(function (r) {
       const d = r.diff70;
       const dCls = d === null ? '' : d <= 0 ? 'diff-good' : 'diff-bad';
       const dTxt = d === null ? '–' : (d > 0 ? '+' : '') + d.toFixed(2) + (d <= 0 ? ' 여유' : ' 부족');
@@ -826,6 +836,7 @@
     $('#univBody').addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(e.target.closest('tr[data-key]')); }
     });
+    $('#moreRows').addEventListener('click', function () { listLimit += PAGE; refresh(); });
     $('#verdictChips').addEventListener('click', function (e) {
       const b = e.target.closest('[data-verdict]');
       if (!b) return;
